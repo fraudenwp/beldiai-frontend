@@ -3,9 +3,9 @@ import { create } from "zustand";
 // Client-side UI state only. Server data belongs to SWR, not here.
 
 type UserStore = {
-  selectedUserId: number | null;
+  selectedUserId: string | null;
   search: string;
-  select: (id: number | null) => void;
+  select: (id: string | null) => void;
   setSearch: (search: string) => void;
   reset: () => void;
 };

@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 
-import { api } from "src/lib/axios";
+import { api, endpoints } from "src/lib/axios";
 import { userListSchema, userSchema } from "src/schemas/user";
 import type { UserListParams } from "src/types/user";
 
@@ -14,7 +14,7 @@ export function useUsers({ skip = 0, limit = 100 }: UserListParams = {}) {
     skip: String(skip),
     limit: String(limit),
   });
-  const key = `/users?${query}`;
+  const key = `${endpoints.user.list}?${query}`;
 
   const { data, error, isLoading, mutate } = useSWR(key, async (url: string) => {
     const response = await api.get(url);
@@ -24,9 +24,9 @@ export function useUsers({ skip = 0, limit = 100 }: UserListParams = {}) {
   return { users: data, error, isLoading, mutate };
 }
 
-export function useUser(id: number | null) {
+export function useUser(id: string | null) {
   // A null key tells SWR to skip the request entirely
-  const key = id === null ? null : `/users/${id}`;
+  const key = id === null ? null : endpoints.user.get(id);
 
   const { data, error, isLoading, mutate } = useSWR(key, async (url: string) => {
     const response = await api.get(url);
