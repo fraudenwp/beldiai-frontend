@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BeldiAI Frontend
+
+Web interface for a municipal complaint and smart-petition system: citizens
+file complaints, requests and suggestions, which are classified, prioritised,
+routed to the responsible department and turned into formal petitions. Citizens
+follow their case with a tracking code, without needing an account.
+
+Next.js (App Router) + TypeScript + MUI, talking to the API in
+[beldiai-backend](https://github.com/fraudenwp/beldiai-backend).
+
+## Team
+
+Built at **Etkin.ai** as an internship project.
+
+Led by **Ömer Yahya Diri** ([@fraudenwp](https://github.com/fraudenwp)) — project
+direction, architecture, the conventions this codebase follows, task breakdown
+and code review.
+
+Interns:
+
+| | |
+|---|---|
+| **Ozan Anar** | [@ozananr](https://github.com/ozananr) |
+| **Harun Yahya Aydın** | [@Harun-Yahya-Aydin](https://github.com/Harun-Yahya-Aydin) |
+| **Recep Koca** | [@rcpkca34](https://github.com/rcpkca34) |
+| **İbrahim Yılmaz** | [@ibrahimyilmaz24](https://github.com/ibrahimyilmaz24) |
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local     # NEXT_PUBLIC_API_URL points at the backend
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The backend is expected on http://localhost:8000 —
+see the backend README for bringing that stack up.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm build        # production build
+pnpm start        # serve the production build
+pnpm lint         # eslint
+npx tsc --noEmit  # type check
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```
+beldiai-frontend/
+├── src/
+│   ├── app/              # Routes only. A page.tsx is a one-liner.
+│   ├── views/            # Page composition: one folder per page, split into sections
+│   ├── components/       # Shared components used across pages
+│   ├── lib/axios.ts      # API client + the endpoints dictionary
+│   ├── schemas/          # zod schemas — the single source of truth for API shapes
+│   ├── types/            # Types inferred from the schemas
+│   ├── hooks/            # SWR data hooks and react-hook-form setups
+│   ├── store/            # zustand stores — client-side UI state only
+│   ├── actions/          # Server actions
+│   └── theme.ts          # MUI theme: colours, typography, component defaults
+└── public/
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Conventions
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Route files are one-liners.** A `page.tsx` renders its view and nothing else:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```tsx
+import { Homepage } from "src/views/homepage";
 
-## Deploy on Vercel
+export default function Page() {
+  return <Homepage />;
+}
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Pages are assembled from section components.** `src/views/<page>/index.tsx`
+composes the page; each section lives in its own file. A section can then be
+reordered, reused on another page or dropped without touching the route.
+`src/views/homepage/` is the worked example.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Only sections that hold state are client components.** On the homepage just
+the tracking-code form is `"use client"`; the rest render on the server, so
+that is all the JavaScript that reaches the browser.
+
+**A Server Component cannot pass `component={Link}` to MUI.** It fails the
+build with *"Functions cannot be passed directly to Client Components"*. Use
+`src/components/link-button.tsx`, which binds it inside a client module. For a
+same-page anchor, MUI's own `href` renders a plain `<a>` and is enough.
+
+**Styling comes from the theme.** Colours, typography and component defaults
+live in `src/theme.ts` — no colour literals inside components. Emotion's styles
+are collected during SSR by `AppRouterCacheProvider`, so there is no flash of
+unstyled content.
+
+**URLs live in one dictionary.** `src/lib/axios.ts` exports `endpoints`; nothing
+else writes a URL string:
+
+```tsx
+import { api, endpoints } from "src/lib/axios";
+
+const response = await api.get(endpoints.user.get(id));
+```
+
+The trailing slash matters: the backend declares collection routes with one and
+item routes without, and FastAPI answers a mismatch with a 307 redirect.
+
+**Responses are validated on the way in.** Every API response is parsed with its
+zod schema, so a backend change surfaces at the boundary instead of as a
+render-time crash deeper in the tree. Types are inferred from the schemas —
+never written twice.
+
+**Forms use react-hook-form with `zodResolver`**, reusing the same schema as
+the validation source. See `src/hooks/useUserForm.ts`.
