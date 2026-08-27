@@ -24,4 +24,10 @@ export const endpoints = {
     update: (id: string) => `/user/${id}`,
     delete: (id: string) => `/user/${id}`,
   },
+  request: {
+    list: "/request/",
+    create: "/request/",
+    get: (id: string) => `/request/${id}`,
+    getByTrackingCode: (code: string) => `/request/tracking/${code}`,
+  },
 } as const;
