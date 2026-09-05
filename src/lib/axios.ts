@@ -59,7 +59,7 @@ api.interceptors.request.use((config) => {
 // /giris, this just makes sure a dead session doesn't linger silently.
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   const { refreshToken } = useAuthStore.getState();
   if (!refreshToken) return null;
 
