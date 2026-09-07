@@ -36,6 +36,10 @@ export const endpoints = {
     create: "/request/",
     get: (id: string) => `/request/${id}`,
     getByTrackingCode: (code: string) => `/request/tracking/${code}`,
+    uploadFileByTrackingCode: (code: string) => `/request/tracking/${code}/files`,
+    listFilesByTrackingCode: (code: string) => `/request/tracking/${code}/files`,
+    downloadFileByTrackingCode: (code: string, fileId: string) =>
+      `/request/tracking/${code}/files/${fileId}/download`,
   },
 } as const;
 
