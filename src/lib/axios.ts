@@ -41,6 +41,28 @@ export const endpoints = {
     downloadFileByTrackingCode: (code: string, fileId: string) =>
       `/request/tracking/${code}/files/${fileId}/download`,
   },
+
+  department: {
+    list: "/department/",
+    get: (id: string) => `/department/${id}`,
+    create: "/department/",
+    update: (id: string) => `/department/${id}`,
+    delete: (id: string) => `/department/${id}`,
+  },
+  requestCategory: {
+    list: "/request_category/",
+    get: (id: string) => `/request_category/${id}`,
+    create: "/request_category/",
+    update: (id: string) => `/request_category/${id}`,
+    delete: (id: string) => `/request_category/${id}`,
+  },
+  requestType: {
+    list: "/request_type/",
+    get: (id: string) => `/request_type/${id}`,
+    create: "/request_type/",
+    update: (id: string) => `/request_type/${id}`,
+    delete: (id: string) => `/request_type/${id}`,
+  },
 } as const;
 
 // Attaches the access token to every request. Runs client-side only (the
