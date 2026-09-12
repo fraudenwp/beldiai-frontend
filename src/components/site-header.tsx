@@ -22,24 +22,59 @@ const ROLE_LABELS: Record<Role, string> = {
   administrator: "Yönetici",
 };
 
+// Per-role panel links. Deliberately data, not a switch statement, so
+// adding a role's link later (e.g. reports/management screens still
+// pending in beldiai-frontend#4) is a one-line addition here rather than
+// a new branch of markup.
+const ROLE_NAV_LINKS: Record<Role, { href: string; label: string }[]> = {
+  citizen: [],
+  staff: [{ href: "/personel/taleplerim", label: "Taleplerim" }],
+  administrator: [{ href: "/yonetici/talepler", label: "Tüm Talepler" }],
+};
+
 export function SiteHeader() {
   const router = useRouter();
   const { user, refreshToken, clear } = useAuthStore();
 
   async function handleLogout() {
-    if (refreshToken) {
-      await logout(refreshToken);
-    }
-    clear();
-    
+  const token = refreshToken;
+  clear();
+  if (token) {
+    await logout(token);
   }
+  // Hard navigation, not router.replace: guarantees a completely fresh
+  // app state on /giris -- no lingering next param, no race with
+  // ProtectedRoute's own redirect-on-logout effect (which exists for a
+  // different case: an already-unauthenticated visit or an expired
+  // session, not an explicit logout click).
+  window.location.href = "/giris";
+}
+
+  const navLinks = user ? ROLE_NAV_LINKS[user.role] : [];
 
   return (
     <AppBar position="static" color="transparent" elevation={0}>
-      <Toolbar sx={{ justifyContent: "space-between" }}>
-        <Typography variant="h3" component={NextLink} href="/" sx={{ textDecoration: "none", color: "inherit" }}>
-          BeldiAI
-        </Typography>
+      <Toolbar sx={{ justifyContent: "space-between", gap: 2 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 3 }}>
+          <Typography
+            variant="h3"
+            component={NextLink}
+            href="/"
+            sx={{ textDecoration: "none", color: "inherit" }}
+          >
+            BeldiAI
+          </Typography>
+
+          {navLinks.length > 0 && (
+            <Box sx={{ display: "flex", gap: 1 }}>
+              {navLinks.map((link) => (
+                <Button key={link.href} component={NextLink} href={link.href} size="small">
+                  {link.label}
+                </Button>
+              ))}
+            </Box>
+          )}
+        </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           {user ? (
