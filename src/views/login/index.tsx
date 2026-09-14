@@ -1,20 +1,18 @@
 import Box from "@mui/material/Box";
 import { Suspense } from "react";
 
+import { GuestOnlyRoute } from "src/components/guest-only-route";
+
 import { LoginSection } from "./login-section";
 
-/**
- * Composition root for `/giris`.
- *
- * Mirrors the homepage's composition root: the route file stays a one-liner
- * and the page is assembled here from section components.
- */
 export function Login() {
   return (
-    <Box component="main" sx={{ flex: 1 }}>
-      <Suspense>
-        <LoginSection />
-      </Suspense>
-    </Box>
+    <GuestOnlyRoute>
+      <Box component="main" sx={{ flex: 1 }}>
+        <Suspense>
+          <LoginSection />
+        </Suspense>
+      </Box>
+    </GuestOnlyRoute>
   );
 }
