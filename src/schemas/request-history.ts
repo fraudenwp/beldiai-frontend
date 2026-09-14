@@ -2,8 +2,8 @@ import { z } from "zod";
 
 const historyBaseFields = {
   id: z.uuidv7(),
-  created_at: z.iso.datetime({ local: true }),
-  updated_at: z.iso.datetime({ local: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullable(),
   request_id: z.string(),
   changed_by_staff_id: z.string().nullable(),
   changed_by_administrator_id: z.string().nullable(),

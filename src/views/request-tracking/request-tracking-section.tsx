@@ -19,15 +19,11 @@ import { useEffect, useState } from "react";
 import { useRequestFiles } from "src/hooks/useRequestFiles";
 import { useRequest } from "src/hooks/useRequests";
 import { endpoints } from "src/lib/axios";
+import { formatDateTimeLong } from "src/lib/format-date";
 
 type RequestTrackingSectionProps = {
   trackingCode: string;
 };
-
-const DATE_FORMATTER = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "long",
-  timeStyle: "short",
-});
 
 // NEXT_PUBLIC_ so the browser can read it too; mirrors src/lib/axios.ts's
 // baseURL -- the download link is a plain <a href>, not an api.get() call,
@@ -180,7 +176,7 @@ export function RequestTrackingSection({ trackingCode }: RequestTrackingSectionP
             </Typography>
 
             <Typography variant="body2" color="text.secondary">
-              Açılış tarihi: {DATE_FORMATTER.format(new Date(request.created_at))}
+              Açılış tarihi: {formatDateTimeLong(request.created_at)}
             </Typography>
 
             {files !== undefined && (

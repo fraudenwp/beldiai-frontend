@@ -22,6 +22,7 @@ import { useDepartments } from "src/hooks/useDepartments";
 import { useRequestCategories } from "src/hooks/useRequestCategories";
 import { useRequests } from "src/hooks/useRequests";
 import { useRequestTypes } from "src/hooks/useRequestTypes";
+import { formatDate } from "src/lib/format-date";
 import { requestSchema } from "src/schemas/request";
 
 const PAGE_SIZE = 20;
@@ -275,7 +276,7 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
                     </TableCell>
                     <TableCell>{request.review_status}</TableCell>
                     <TableCell>{request.resolution_status}</TableCell>
-                    <TableCell>{new Date(request.created_at).toLocaleDateString("tr-TR")}</TableCell>
+                    <TableCell>{formatDate(request.created_at)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

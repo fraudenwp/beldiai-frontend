@@ -27,8 +27,8 @@ export const requestSchema = z.object({
   resolution_status: z.enum(["devam ediyor", "çözüldü", "çözülemedi"]),
   resolution_description: z.string().nullable(),
   tracking_code: z.string().regex(TRACKING_CODE_PATTERN),
-  created_at: z.iso.datetime({ local: true }),
-  updated_at: z.iso.datetime({ local: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullable(),
 });
 
 // GET /request/ returns an envelope, not a bare array

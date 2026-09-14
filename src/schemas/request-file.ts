@@ -10,8 +10,8 @@ export const requestFileSchema = z.object({
   file_type: z.string(),
   file_path: z.string(),
   original_filename: z.string(),
-  created_at: z.iso.datetime({ local: true }),
-  updated_at: z.iso.datetime({ local: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullable(),
 });
 
 // GET .../files returns a bare array, unlike GET /request/ which wraps its

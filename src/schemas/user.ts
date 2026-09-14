@@ -10,8 +10,8 @@ export const userSchema = z.object({
   email: z.email().max(255),
   full_name: z.string().min(1).max(255),
   is_active: z.boolean(),
-  created_at: z.iso.datetime({ local: true }),
-  updated_at: z.iso.datetime({ local: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullable(),
 });
 
 // GET /user/ returns an envelope, not a bare array

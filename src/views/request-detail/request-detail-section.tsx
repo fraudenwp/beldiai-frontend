@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { useDepartments } from "src/hooks/useDepartments";
 import { useRequestById } from "src/hooks/useRequests";
 import { useRequestHistory } from "src/hooks/useRequestHistory";
+import { formatDateTime } from "src/lib/format-date";
 import { updateRequest, type UpdateRequestPayload } from "src/lib/request-mutations";
 import { requestSchema } from "src/schemas/request";
 import type { CombinedHistory } from "src/schemas/request-history";
@@ -266,7 +267,7 @@ export function RequestDetailSection({ requestId, backHref }: RequestDetailSecti
             <Stack spacing={1}>
               {timeline.map((entry) => (
                 <Typography key={entry.id} variant="body2">
-                  {new Date(entry.createdAt).toLocaleString("tr-TR")} — {entry.label}
+                  {formatDateTime(entry.createdAt)} — {entry.label}
                 </Typography>
               ))}
             </Stack>

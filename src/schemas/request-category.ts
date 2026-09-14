@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const requestCategorySchema = z.object({
   id: z.uuidv7(),
-  created_at: z.iso.datetime({ local: true }),
-  updated_at: z.iso.datetime({ local: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullable(),
   name: z.string(),
 });
 
