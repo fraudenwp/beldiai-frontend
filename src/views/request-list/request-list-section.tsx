@@ -15,24 +15,35 @@ import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useDepartments } from "src/hooks/useDepartments";
 import { useRequestCategories } from "src/hooks/useRequestCategories";
 import { useRequests } from "src/hooks/useRequests";
 import { useRequestTypes } from "src/hooks/useRequestTypes";
+import { requestSchema } from "src/schemas/request";
 
 const PAGE_SIZE = 20;
 
-const REVIEW_STATUS_OPTIONS = ["onay bekliyor", "onaylandı", "onaylanmadı"] as const;
-const RESOLUTION_STATUS_OPTIONS = ["devam ediyor", "çözüldü", "çözülemedi"] as const;
+const REVIEW_STATUS_OPTIONS = requestSchema.shape.review_status.options;
+const RESOLUTION_STATUS_OPTIONS = requestSchema.shape.resolution_status.options;
 
 type RequestListSectionProps = {
   basePath: string;
   showDepartmentFilter?: boolean;
 };
+
+// URL params are user-editable: an unknown status would only earn a 422
+// from the backend, so it is treated as "no filter" instead.
+function pickOption<T extends string>(value: string | null, options: readonly T[]): T | "" {
+  return options.find((option) => option === value) ?? "";
+}
+
+function parsePage(value: string | null): number {
+  const page = Number.parseInt(value ?? "", 10);
+  return Number.isInteger(page) && page > 0 ? page : 1;
+}
 
 /**
  * Shared list body for both /personel/taleplerim and /yonetici/talepler --
@@ -49,12 +60,12 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const page = Number(searchParams.get("page") ?? "1");
+  const page = parsePage(searchParams.get("page"));
   const departmentId = searchParams.get("department_id") ?? "";
   const categoryId = searchParams.get("request_category_id") ?? "";
   const typeId = searchParams.get("request_type_id") ?? "";
-  const reviewStatus = searchParams.get("review_status") ?? "";
-  const resolutionStatus = searchParams.get("resolution_status") ?? "";
+  const reviewStatus = pickOption(searchParams.get("review_status"), REVIEW_STATUS_OPTIONS);
+  const resolutionStatus = pickOption(searchParams.get("resolution_status"), RESOLUTION_STATUS_OPTIONS);
 
   const hasActiveFilters = Boolean(
     departmentId || categoryId || typeId || reviewStatus || resolutionStatus,
@@ -92,6 +103,18 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
     resolution_status: resolutionStatus || undefined,
   });
 
+  const lastPage = requests ? Math.max(1, Math.ceil(requests.total / PAGE_SIZE)) : null;
+  const pageInRange = lastPage === null || page <= lastPage;
+
+  // A hand-edited or stale link (the list shrank since it was shared) can
+  // point past the last page; move it back instead of showing empty rows.
+  useEffect(() => {
+    if (lastPage === null || page <= lastPage) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", String(lastPage));
+    router.replace(`${basePath}?${params}`, { scroll: false });
+  }, [lastPage, page, searchParams, router, basePath]);
+
   function updateParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (value) {
@@ -111,7 +134,7 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
 
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx = {{ mb: 3, flexWrap: "wrap" }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3, flexWrap: "wrap" }}>
         {showDepartmentFilter && (
           <FormControl size="small" sx={{ minWidth: 180 }}>
             <InputLabel>Birim</InputLabel>
@@ -197,7 +220,7 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
 
       {error && <Alert severity="error">Talepler yüklenemedi. Lütfen daha sonra tekrar deneyin.</Alert>}
 
-      {isLoading && (
+      {(isLoading || !pageInRange) && (
         <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
           <CircularProgress />
         </Box>
@@ -211,7 +234,7 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
         </Alert>
       )}
 
-      {!isLoading && !error && requests && requests.total > 0 && (
+      {!isLoading && !error && requests && requests.total > 0 && pageInRange && (
         <>
           <TableContainer sx={{ overflowX: "auto" }}>
             <Table size="small">
@@ -221,6 +244,7 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
                   <TableCell>Açıklama</TableCell>
                   <TableCell>Birim</TableCell>
                   <TableCell>Kategori</TableCell>
+                  <TableCell>Tip</TableCell>
                   <TableCell>İnceleme</TableCell>
                   <TableCell>Çözüm</TableCell>
                   <TableCell>Oluşturulma</TableCell>
@@ -245,6 +269,9 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
                       {request.request_category_id
                         ? categoryNameById.get(request.request_category_id) ?? "-"
                         : "-"}
+                    </TableCell>
+                    <TableCell>
+                      {request.request_type_id ? typeNameById.get(request.request_type_id) ?? "-" : "-"}
                     </TableCell>
                     <TableCell>{request.review_status}</TableCell>
                     <TableCell>{request.resolution_status}</TableCell>

@@ -14,6 +14,7 @@ import { Controller } from "react-hook-form";
 
 import { register } from "src/actions/auth";
 import { useRegisterForm } from "src/hooks/useRegisterForm";
+import { safeNextPath } from "src/lib/safe-next-path";
 import { useAuthStore } from "src/store/authStore";
 import type { RegisterInput } from "src/types/auth";
 
@@ -24,7 +25,7 @@ import type { RegisterInput } from "src/types/auth";
 export function RegisterSection() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = safeNextPath(searchParams.get("next"));
   const setTokens = useAuthStore((state) => state.setTokens);
 
   const [submitError, setSubmitError] = useState<string | null>(null);

@@ -6,7 +6,6 @@ import Button from "@mui/material/Button";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useRouter } from "next/navigation";
 
 import { logout } from "src/actions/auth";
 import { useAuthStore } from "src/store/authStore";
@@ -33,22 +32,22 @@ const ROLE_NAV_LINKS: Record<Role, { href: string; label: string }[]> = {
 };
 
 export function SiteHeader() {
-  const router = useRouter();
   const { user, refreshToken, clear } = useAuthStore();
 
   async function handleLogout() {
-  const token = refreshToken;
-  clear();
-  if (token) {
-    await logout(token);
+    const token = refreshToken;
+    clear();
+    if (token) {
+      await logout(token);
+    }
+    // Hard navigation, not router.replace: guarantees a completely fresh
+    // app state on /giris -- no lingering next param, no race with
+    // ProtectedRoute's own redirect-on-logout effect (which exists for a
+    // different case: an already-unauthenticated visit or an expired
+    // session, not an explicit logout click).
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/giris";
   }
-  // Hard navigation, not router.replace: guarantees a completely fresh
-  // app state on /giris -- no lingering next param, no race with
-  // ProtectedRoute's own redirect-on-logout effect (which exists for a
-  // different case: an already-unauthenticated visit or an expired
-  // session, not an explicit logout click).
-  window.location.href = "/giris";
-}
 
   const navLinks = user ? ROLE_NAV_LINKS[user.role] : [];
 

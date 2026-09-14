@@ -11,30 +11,72 @@ import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useDepartments } from "src/hooks/useDepartments";
 import { useRequestById } from "src/hooks/useRequests";
 import { useRequestHistory } from "src/hooks/useRequestHistory";
-import { updateRequest } from "src/lib/request-mutations";
+import { updateRequest, type UpdateRequestPayload } from "src/lib/request-mutations";
+import { requestSchema } from "src/schemas/request";
+import type { CombinedHistory } from "src/schemas/request-history";
+import { useAuthStore } from "src/store/authStore";
 
-const REVIEW_STATUS_OPTIONS = ["onay bekliyor", "onaylandı", "onaylanmadı"] as const;
-const RESOLUTION_STATUS_OPTIONS = ["devam ediyor", "çözüldü", "çözülemedi"] as const;
+const REVIEW_STATUS_OPTIONS = requestSchema.shape.review_status.options;
+const RESOLUTION_STATUS_OPTIONS = requestSchema.shape.resolution_status.options;
 
 type RequestDetailSectionProps = {
   requestId: string;
   backHref: string;
 };
 
+type TimelineEntry = {
+  id: string;
+  createdAt: string;
+  label: string;
+};
+
+/**
+ * Flattens the three history tracks into one list, newest first, so the
+ * operator reads a single timeline instead of three separate groups.
+ */
+function buildTimeline(history: CombinedHistory, departmentNameById: Map<string, string>): TimelineEntry[] {
+  const entries: TimelineEntry[] = [
+    ...history.review_status_histories.map((entry) => ({
+      id: entry.id,
+      createdAt: entry.created_at,
+      label: `İnceleme durumu: ${entry.status}`,
+    })),
+    ...history.resolution_status_histories.map((entry) => ({
+      id: entry.id,
+      createdAt: entry.created_at,
+      label: `Çözüm durumu: ${entry.status}`,
+    })),
+    ...history.department_assignment_histories.map((entry) => ({
+      id: entry.id,
+      createdAt: entry.created_at,
+      label: `Birim: ${departmentNameById.get(entry.department_id) ?? "bilinmeyen birim"}`,
+    })),
+  ];
+  return entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
 export function RequestDetailSection({ requestId, backHref }: RequestDetailSectionProps) {
+  const role = useAuthStore((state) => state.user?.role);
   const { request, error, isLoading, mutate: mutateRequest } = useRequestById(requestId);
-  const { history, mutate: mutateHistory } = useRequestHistory(requestId);
+  const { history, error: historyError, mutate: mutateHistory } = useRequestHistory(requestId);
   const { departments } = useDepartments();
 
-  const [pendingField, setPendingField] = useState<string | null>(null);
+  const [pendingField, setPendingField] = useState<keyof UpdateRequestPayload | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [movedOutOfScope, setMovedOutOfScope] = useState(false);
 
-  async function applyUpdate(payload: Record<string, string>, field: string) {
+  const departmentNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    departments?.departments.forEach((department) => map.set(department.id, department.name));
+    return map;
+  }, [departments]);
+
+  async function applyUpdate(payload: UpdateRequestPayload, field: keyof UpdateRequestPayload) {
     setActionError(null);
     setPendingField(field);
     const result = await updateRequest(requestId, payload);
@@ -44,23 +86,52 @@ export function RequestDetailSection({ requestId, backHref }: RequestDetailSecti
       setActionError("Güncelleme yapılamadı. Lütfen daha sonra tekrar deneyin.");
       return;
     }
+
+    // Staff only see their own department's requests, so moving one to
+    // another department (or unassigning it) takes it out of their reach:
+    // the backend answers 404 for it from now on. Refetching would only
+    // turn into an error screen, so say what happened instead.
+    if (field === "department_id" && role === "staff") {
+      setMovedOutOfScope(true);
+      return;
+    }
+
     await mutateRequest(result.request, { revalidate: false });
     await mutateHistory();
   }
 
   function handleReviewStatusChange(value: string) {
-    if (!request || value === request.review_status) return;
-    void applyUpdate({ review_status: value }, "review_status");
+    const status = REVIEW_STATUS_OPTIONS.find((option) => option === value);
+    if (!request || !status || status === request.review_status) return;
+    void applyUpdate({ review_status: status }, "review_status");
   }
 
   function handleResolutionStatusChange(value: string) {
-    if (!request || value === request.resolution_status) return;
-    void applyUpdate({ resolution_status: value }, "resolution_status");
+    const status = RESOLUTION_STATUS_OPTIONS.find((option) => option === value);
+    if (!request || !status || status === request.resolution_status) return;
+    void applyUpdate({ resolution_status: status }, "resolution_status");
   }
 
   function handleDepartmentChange(value: string) {
-    if (!request || value === (request.department_id ?? "")) return;
-    void applyUpdate({ department_id: value }, "department_id");
+    // The "Atanmamış" option's value is "" (a Select needs a string), but the
+    // backend clears the assignment with null -- "" is not a department id
+    // and is rejected with 422.
+    const departmentId = value === "" ? null : value;
+    if (!request || departmentId === request.department_id) return;
+    void applyUpdate({ department_id: departmentId }, "department_id");
+  }
+
+  if (movedOutOfScope) {
+    return (
+      <Box sx={{ py: { xs: 4, md: 6 } }}>
+        <Alert severity="success" sx={{ mb: 3 }}>
+          Talep biriminizden çıkarıldı; artık listenizde görünmeyecek.
+        </Alert>
+        <Typography variant="body2" component={NextLink} href={backHref}>
+          ← Listeye dön
+        </Typography>
+      </Box>
+    );
   }
 
   if (isLoading) {
@@ -75,9 +146,8 @@ export function RequestDetailSection({ requestId, backHref }: RequestDetailSecti
     return <Alert severity="error">Talep bulunamadı ya da yüklenemedi.</Alert>;
   }
 
-  const departmentName = request.department_id
-    ? departments?.departments.find((d) => d.id === request.department_id)?.name
-    : null;
+  const departmentName = request.department_id ? departmentNameById.get(request.department_id) : null;
+  const timeline = history ? buildTimeline(history, departmentNameById) : null;
 
   return (
     <Box sx={{ py: { xs: 4, md: 6 } }}>
@@ -187,30 +257,16 @@ export function RequestDetailSection({ requestId, backHref }: RequestDetailSecti
           <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
             Geçmiş
           </Typography>
-          {!history && <CircularProgress size={20} />}
-          {history &&
-            history.review_status_histories.length === 0 &&
-            history.resolution_status_histories.length === 0 &&
-            history.department_assignment_histories.length === 0 && (
-              <Typography color="text.secondary">Henüz bir değişiklik kaydı yok.</Typography>
-            )}
-          {history && (
+          {historyError && <Alert severity="error">Geçmiş yüklenemedi.</Alert>}
+          {!history && !historyError && <CircularProgress size={20} />}
+          {timeline && timeline.length === 0 && (
+            <Typography color="text.secondary">Henüz bir değişiklik kaydı yok.</Typography>
+          )}
+          {timeline && timeline.length > 0 && (
             <Stack spacing={1}>
-              {history.review_status_histories.map((entry) => (
+              {timeline.map((entry) => (
                 <Typography key={entry.id} variant="body2">
-                  {new Date(entry.created_at).toLocaleString("tr-TR")} — İnceleme durumu:{" "}
-                  {entry.status}
-                </Typography>
-              ))}
-              {history.resolution_status_histories.map((entry) => (
-                <Typography key={entry.id} variant="body2">
-                  {new Date(entry.created_at).toLocaleString("tr-TR")} — Çözüm durumu:{" "}
-                  {entry.status}
-                </Typography>
-              ))}
-              {history.department_assignment_histories.map((entry) => (
-                <Typography key={entry.id} variant="body2">
-                  {new Date(entry.created_at).toLocaleString("tr-TR")} — Birim ataması değişti
+                  {new Date(entry.createdAt).toLocaleString("tr-TR")} — {entry.label}
                 </Typography>
               ))}
             </Stack>

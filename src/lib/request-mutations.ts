@@ -11,12 +11,11 @@ import { api, endpoints } from "src/lib/axios";
 import { requestSchema } from "src/schemas/request";
 import type { Request } from "src/types/request";
 
-export type UpdateRequestPayload = Partial<{
-  department_id: string | null;
-  review_status: string;
-  resolution_status: string;
-  resolution_description: string | null;
-}>;
+// Typed from the response schema, so a status the backend doesn't know
+// can't be sent. department_id null clears the assignment.
+export type UpdateRequestPayload = Partial<
+  Pick<Request, "department_id" | "review_status" | "resolution_status" | "resolution_description">
+>;
 
 export type UpdateRequestResult =
   | { success: true; request: Request }
