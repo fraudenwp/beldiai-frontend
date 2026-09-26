@@ -68,6 +68,80 @@ function DistributionCard({
   );
 }
 
+/**
+ * Daily request counts as a simple bar-per-day strip. The backend already
+ * returns one entry per day in the requested window, zero-filled -- this
+ * never invents or skips a day itself, it just draws what it was given.
+ */
+function TimeSeriesCard({ rows }: { rows: { day: string; count: number }[] }) {
+  const maxCount = Math.max(1, ...rows.map((row) => row.count));
+
+  return (
+    <Paper variant="outlined" sx={{ p: 3 }}>
+      <Typography variant="h3" gutterBottom>
+        Zaman içinde talep sayısı
+      </Typography>
+      {rows.length === 0 ? (
+        <Typography color="text.secondary">Henüz veri yok.</Typography>
+      ) : (
+        <Box
+          sx={{
+            mt: 2,
+            display: "flex",
+            alignItems: "flex-end",
+            gap: 0.5,
+            height: 160,
+            overflowX: "auto",
+          }}
+        >
+          {rows.map((row) => (
+            <Box
+              key={row.day}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                minWidth: 28,
+              }}
+              title={`${row.day}: ${row.count}`}
+            >
+              <Box
+                sx={{
+                  width: 16,
+                  height: `${Math.max(4, (row.count / maxCount) * 120)}px`,
+                  bgcolor: "primary.main",
+                  borderRadius: 0.5,
+                }}
+              />
+              <Typography
+                variant="caption"
+                sx={{ mt: 0.5, whiteSpace: "nowrap", transform: "rotate(-45deg)", transformOrigin: "top left" }}
+              >
+                {row.day.slice(5)}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </Paper>
+  );
+}
+
+function AverageResolutionCard({ hours }: { hours: number | null }) {
+  return (
+    <Paper variant="outlined" sx={{ p: 3 }}>
+      <Typography variant="h3" gutterBottom>
+        Ortalama çözüm süresi
+      </Typography>
+      {hours === null ? (
+        <Typography color="text.secondary">Henüz veri yok.</Typography>
+      ) : (
+        <Typography variant="h1">{hours.toLocaleString("tr-TR")} saat</Typography>
+      )}
+    </Paper>
+  );
+}
+
 export function ReportSection() {
   const { report, error, isLoading } = useReport();
 
@@ -121,6 +195,12 @@ export function ReportSection() {
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <DistributionCard title="Çözüm durumuna göre dağılım" rows={resolutionStatusRows} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <TimeSeriesCard rows={report.requests_over_time} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <AverageResolutionCard hours={report.average_resolution_hours} />
         </Grid>
       </Grid>
     </Box>
