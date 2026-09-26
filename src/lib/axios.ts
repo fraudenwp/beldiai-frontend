@@ -51,6 +51,9 @@ export const endpoints = {
     update: (id: string) => `/department/${id}`,
     delete: (id: string) => `/department/${id}`,
   },
+  report: {
+    summary: (days?: number) => `/report/summary${days ? `?days=${days}` : ""}`,
+  },
   requestCategory: {
     list: "/request_category/",
     get: (id: string) => `/request_category/${id}`,
