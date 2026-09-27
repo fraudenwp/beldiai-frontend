@@ -51,6 +51,13 @@ export const endpoints = {
     update: (id: string) => `/department/${id}`,
     delete: (id: string) => `/department/${id}`,
   },
+    departmentStaff: {
+    list: "/department_staff/",
+    get: (id: string) => `/department_staff/${id}`,
+    create: "/department_staff/",
+    update: (id: string) => `/department_staff/${id}`,
+    delete: (id: string) => `/department_staff/${id}`,
+  },
   requestCategory: {
     list: "/request_category/",
     get: (id: string) => `/request_category/${id}`,
