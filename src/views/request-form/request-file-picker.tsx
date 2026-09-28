@@ -9,7 +9,7 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ChangeEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 type RequestFilePickerProps = {
   files: File[];
@@ -34,30 +34,30 @@ function formatFileSize(bytes: number): string {
  */
 export function RequestFilePicker({ files, onChange, disabled = false }: RequestFilePickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [previewUrls, setPreviewUrls] = useState<Map<File, string>>(new Map());
 
-  // Rebuilds every image preview URL on each files change instead of
-  // reusing the ones still present. That costs a few extra createObjectURL
-  // calls (cheap -- no re-encoding, just a new blob reference), but the
-  // cleanup closes over `next` directly, so the URLs it revokes are always
-  // exactly the ones this effect created -- no dependency on when the
-  // setPreviewUrls state update actually commits, so there's no window for
-  // a newly created URL to leak.
-  useEffect(() => {
+  // Derived from `files`, not stored in state: the previous version built
+  // this map in an effect and setState'd it, which re-renders every time the
+  // file list changes for a value that was never anything but a function of
+  // it. The effect below only cleans up, revoking exactly the URLs this
+  // memo created (it closes over the same map), so no URL can leak.
+  const previewUrls = useMemo(() => {
     const next = new Map<File, string>();
     for (const file of files) {
       if (file.type.startsWith("image/")) {
         next.set(file, URL.createObjectURL(file));
       }
     }
-    setPreviewUrls(next);
+    return next;
+  }, [files]);
 
-    return () => {
-      for (const url of next.values()) {
+  useEffect(
+    () => () => {
+      for (const url of previewUrls.values()) {
         URL.revokeObjectURL(url);
       }
-    };
-  }, [files]);
+    },
+    [previewUrls],
+  );
 
   function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files;
