@@ -28,7 +28,14 @@ const ROLE_LABELS: Record<Role, string> = {
 const ROLE_NAV_LINKS: Record<Role, { href: string; label: string }[]> = {
   citizen: [],
   staff: [{ href: "/personel/taleplerim", label: "Taleplerim" }],
-  administrator: [{ href: "/yonetici/talepler", label: "Tüm Talepler" }],
+  administrator: [
+    { href: "/yonetici/talepler", label: "Tüm Talepler" },
+    { href: "/yonetici/raporlar", label: "Raporlar" },
+    { href: "/yonetici/birimler", label: "Birimler" },
+    { href: "/yonetici/personel", label: "Personel" },
+    { href: "/yonetici/kategoriler", label: "Kategoriler" },
+    { href: "/yonetici/tipler", label: "Tipler" },
+  ],
 };
 
 export function SiteHeader() {
