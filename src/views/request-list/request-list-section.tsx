@@ -24,11 +24,25 @@ import { useRequests } from "src/hooks/useRequests";
 import { useRequestTypes } from "src/hooks/useRequestTypes";
 import { formatDate } from "src/lib/format-date";
 import { requestSchema } from "src/schemas/request";
+import type { RequestSortField, SortOrder } from "src/types/request";
 
 const PAGE_SIZE = 20;
 
 const REVIEW_STATUS_OPTIONS = requestSchema.shape.review_status.options;
 const RESOLUTION_STATUS_OPTIONS = requestSchema.shape.resolution_status.options;
+
+// Mirrors the backend's RequestSortField -- see src/types/request.ts.
+const SORT_OPTIONS: { value: RequestSortField; order: SortOrder; label: string }[] = [
+  { value: "created_at", order: "desc", label: "En yeni" },
+  { value: "created_at", order: "asc", label: "En eski" },
+  { value: "priority_score", order: "desc", label: "Önceliğe göre (yüksekten düşüğe)" },
+  { value: "priority_score", order: "asc", label: "Önceliğe göre (düşükten yükseğe)" },
+];
+const DEFAULT_SORT_KEY = "created_at:desc";
+
+function sortKeyOf(sortBy: RequestSortField, sortOrder: SortOrder): string {
+  return `${sortBy}:${sortOrder}`;
+}
 
 type RequestListSectionProps = {
   basePath: string;
@@ -53,9 +67,9 @@ function parsePage(value: string | null): number {
  * scoped to their own department server-side, so offering that filter to
  * them would only ever produce empty results).
  *
- * All filters and the current page live in the URL (search params), so a
- * reload or a shared link reproduces the same list -- per the issue's own
- * requirement.
+ * All filters, the sort order, and the current page live in the URL
+ * (search params), so a reload or a shared link reproduces the same list --
+ * per the issue's own requirement.
  */
 export function RequestListSection({ basePath, showDepartmentFilter = false }: RequestListSectionProps) {
   const router = useRouter();
@@ -67,6 +81,15 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
   const typeId = searchParams.get("request_type_id") ?? "";
   const reviewStatus = pickOption(searchParams.get("review_status"), REVIEW_STATUS_OPTIONS);
   const resolutionStatus = pickOption(searchParams.get("resolution_status"), RESOLUTION_STATUS_OPTIONS);
+
+  // An unrecognized sort_by/sort_order pair in the URL (hand-edited, or
+  // stale) falls back to the default rather than sending the backend a
+  // combination that was never actually offered in the dropdown.
+  const requestedSortKey = `${searchParams.get("sort_by") ?? ""}:${searchParams.get("sort_order") ?? ""}`;
+  const activeSort =
+    SORT_OPTIONS.find((option) => sortKeyOf(option.value, option.order) === requestedSortKey) ??
+    SORT_OPTIONS[0];
+  const sortKey = sortKeyOf(activeSort.value, activeSort.order);
 
   const hasActiveFilters = Boolean(
     departmentId || categoryId || typeId || reviewStatus || resolutionStatus,
@@ -102,6 +125,8 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
     request_type_id: typeId || undefined,
     review_status: reviewStatus || undefined,
     resolution_status: resolutionStatus || undefined,
+    sort_by: activeSort.value,
+    sort_order: activeSort.order,
   });
 
   const lastPage = requests ? Math.max(1, Math.ceil(requests.total / PAGE_SIZE)) : null;
@@ -124,6 +149,16 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
       params.delete(key);
     }
     params.set("page", "1"); // any filter change resets to the first page
+    router.replace(`${basePath}?${params}`, { scroll: false });
+  }
+
+  function handleSortChange(newSortKey: string) {
+    const option = SORT_OPTIONS.find((o) => sortKeyOf(o.value, o.order) === newSortKey);
+    if (!option) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("sort_by", option.value);
+    params.set("sort_order", option.order);
+    params.set("page", "1");
     router.replace(`${basePath}?${params}`, { scroll: false });
   }
 
@@ -213,6 +248,17 @@ export function RequestListSection({ basePath, showDepartmentFilter = false }: R
             {RESOLUTION_STATUS_OPTIONS.map((status) => (
               <MenuItem key={status} value={status}>
                 {status}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <FormControl size="small" sx={{ minWidth: 220 }}>
+          <InputLabel>Sırala</InputLabel>
+          <Select label="Sırala" value={sortKey} onChange={(event) => handleSortChange(event.target.value)}>
+            {SORT_OPTIONS.map((option) => (
+              <MenuItem key={sortKeyOf(option.value, option.order)} value={sortKeyOf(option.value, option.order)}>
+                {option.label}
               </MenuItem>
             ))}
           </Select>

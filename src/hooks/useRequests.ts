@@ -17,6 +17,8 @@ export function useRequests({
   request_type_id,
   review_status,
   resolution_status,
+  sort_by,
+  sort_order,
 }: RequestListParams = {}) {
   const query = new URLSearchParams({
     skip: String(skip),
@@ -27,6 +29,8 @@ export function useRequests({
   if (request_type_id) query.set("request_type_id", request_type_id);
   if (review_status) query.set("review_status", review_status);
   if (resolution_status) query.set("resolution_status", resolution_status);
+  if (sort_by) query.set("sort_by", sort_by);
+  if (sort_order) query.set("sort_order", sort_order);
 
   const key = `${endpoints.request.list}?${query}`;
 
