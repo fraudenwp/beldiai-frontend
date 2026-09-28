@@ -38,7 +38,6 @@ const SORT_OPTIONS: { value: RequestSortField; order: SortOrder; label: string }
   { value: "priority_score", order: "desc", label: "Önceliğe göre (yüksekten düşüğe)" },
   { value: "priority_score", order: "asc", label: "Önceliğe göre (düşükten yükseğe)" },
 ];
-const DEFAULT_SORT_KEY = "created_at:desc";
 
 function sortKeyOf(sortBy: RequestSortField, sortOrder: SortOrder): string {
   return `${sortBy}:${sortOrder}`;

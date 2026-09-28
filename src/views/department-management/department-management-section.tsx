@@ -201,7 +201,7 @@ export function DepartmentManagementSection() {
         <DialogTitle>Birimi sil</DialogTitle>
         <DialogContent>
           <Typography>
-            "{deleteTarget?.name}" birimini silmek istediğinize emin misiniz?
+            “{deleteTarget?.name}” birimini silmek istediğinize emin misiniz?
           </Typography>
         </DialogContent>
         <DialogActions>

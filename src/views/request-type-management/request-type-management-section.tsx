@@ -165,7 +165,7 @@ export function RequestTypeManagementSection() {
       <Dialog open={deleteTarget !== null} onClose={() => setDeleteTarget(null)}>
         <DialogTitle>Tipi sil</DialogTitle>
         <DialogContent>
-          <Typography>"{deleteTarget?.name}" tipini silmek istediğinize emin misiniz?</Typography>
+          <Typography>“{deleteTarget?.name}” tipini silmek istediğinize emin misiniz?</Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)}>Vazgeç</Button>

@@ -425,7 +425,7 @@ export function DepartmentStaffManagementSection() {
         <DialogTitle>Personeli sil</DialogTitle>
         <DialogContent>
           <Typography>
-            "{deleteTarget?.first_name} {deleteTarget?.last_name}" adlı personeli silmek istediğinize emin misiniz?
+            “{deleteTarget?.first_name} {deleteTarget?.last_name}” adlı personeli silmek istediğinize emin misiniz?
           </Typography>
         </DialogContent>
         <DialogActions>

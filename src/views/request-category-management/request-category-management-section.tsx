@@ -235,7 +235,7 @@ export function RequestCategoryManagementSection() {
       <Dialog open={deleteTarget !== null} onClose={() => setDeleteTarget(null)}>
         <DialogTitle>Kategoriyi sil</DialogTitle>
         <DialogContent>
-          <Typography>"{deleteTarget?.name}" kategorisini silmek istediğinize emin misiniz?</Typography>
+          <Typography>“{deleteTarget?.name}” kategorisini silmek istediğinize emin misiniz?</Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)}>Vazgeç</Button>
