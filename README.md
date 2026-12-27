@@ -29,12 +29,16 @@ Interns:
 
 ```bash
 pnpm install
-cp .env.example .env.local     # NEXT_PUBLIC_API_URL points at the backend
 pnpm dev
 ```
 
-Open http://localhost:3000. The backend is expected on http://localhost:8000 —
-see the backend README for bringing that stack up.
+Open http://localhost:3000. The backend is expected on http://localhost:8000,
+see the backend README for bringing that stack up. If it runs somewhere else,
+put the address in `.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
 
 ```bash
 pnpm build        # production build
@@ -42,6 +46,22 @@ pnpm start        # serve the production build
 pnpm lint         # eslint
 npx tsc --noEmit  # type check
 ```
+
+## Pages
+
+Route names are in Turkish, like the interface.
+
+| Route | |
+|---|---|
+| `/` | Home page with the tracking-code form |
+| `/giris`, `/kayit`, `/hesabim` | Sign in, sign up, account |
+| `/talep/yeni` | File a new request |
+| `/talep/[code]` | Follow a request with its tracking code |
+| `/personel/taleplerim` | Staff: requests assigned to them |
+| `/yonetici/talepler` | Administrators: all requests |
+| `/yonetici/birimler`, `/yonetici/personel` | Administrators: departments and staff |
+| `/yonetici/kategoriler`, `/yonetici/tipler` | Administrators: categories and request types |
+| `/yonetici/raporlar` | Administrators: reports |
 
 ## Project Structure
 
